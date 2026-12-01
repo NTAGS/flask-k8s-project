@@ -803,12 +803,25 @@ job status, and `Finished: SUCCESS`.
 
 Capture `MyInfra` and the enabled VM1 and VM2 hosts.
 
+<img width="1063" height="460" alt="Screenshot 2026-12-01 at 2 07 22 PM" src="https://github.com/user-attachments/assets/b089b2b2-6cfb-400f-91ed-d5eb3c78d652" />
+<img width="2142" height="644" alt="image" src="https://github.com/user-attachments/assets/984d402b-3352-461e-ad73-755f7b0bf839" />
+<img width="2178" height="808" alt="image" src="https://github.com/user-attachments/assets/c863bb2c-1f13-4234-9b50-93fb08bf7ff2" />
+<img width="2140" height="682" alt="image" src="https://github.com/user-attachments/assets/ce386948-4c02-4543-ad5a-0de31d20581a" />
+
+
 ![AWX inventory](screenshots/06-awx-inventory.png)
 
 ### 6. AWX project
 
 Capture `Flask-app-nocicd`, repository URL, branch, and successful
 project sync.
+
+<img width="2158" height="708" alt="image" src="https://github.com/user-attachments/assets/1a688fd3-c711-48d7-a50c-b14d0fbc3d7c" />
+<img width="2618" height="800" alt="image" src="https://github.com/user-attachments/assets/5bcb8df5-58b4-45e7-995c-2d11f18ca47b" />
+<img width="2612" height="572" alt="image" src="https://github.com/user-attachments/assets/7d4c39e8-76d6-484d-a090-704512b8ab75" />
+<img width="2618" height="774" alt="image" src="https://github.com/user-attachments/assets/4edf6175-d901-4610-b80e-c71fe54b260b" />
+<img width="2112" height="906" alt="image" src="https://github.com/user-attachments/assets/b63ccf1c-9f7e-4481-bf56-76ae48889a64" />
+
 
 ![AWX project](screenshots/07-awx-project.png)
 
@@ -818,12 +831,23 @@ Capture the `flask-app-cicd` template, inventory, project, playbook,
 execution environment, and attached credential names. Do not show secret
 values.
 
+<img width="2590" height="1058" alt="image" src="https://github.com/user-attachments/assets/4a6e1a00-3454-4008-8e09-a5eac8c0e071" />
+<img width="2612" height="966" alt="image" src="https://github.com/user-attachments/assets/191dbb9b-5762-455a-bedd-72f810e46229" />
+
+
+
 ![AWX job template](screenshots/08-awx-job-template.png)
 
 ### 8. AWX successful job
 
 Capture the successful output showing BuildKit image push, manifest
 application, Deployment image update, and rollout.
+
+<img width="2608" height="788" alt="image" src="https://github.com/user-attachments/assets/83c59a40-d19a-46be-b023-7386977ac381" />
+<img width="2612" height="938" alt="image" src="https://github.com/user-attachments/assets/25dcb109-2b95-4148-b725-c33b6f18b4c6" />
+<img width="2604" height="456" alt="image" src="https://github.com/user-attachments/assets/29614a6b-5f9a-4786-9f07-ba6024b4d9a4" />
+<img width="2600" height="1128" alt="image" src="https://github.com/user-attachments/assets/c6c3261e-8dcf-4ff6-bb7a-e202299b8636" />
+
 
 ![AWX successful job](screenshots/09-awx-success.png)
 
