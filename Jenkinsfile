@@ -1,331 +1,442 @@
 
-pipeline {
-    agent any
+pipeline {                                                        // Defines the Jenkins Declarative Pipeline.
 
-    options {
-        timestamps()
-        disableConcurrentBuilds()
-        skipDefaultCheckout(true)
-    }
+    agent any                                                     // Runs the pipeline on any available Jenkins agent.
 
-    stages {
+    options {                                                      // Defines pipeline-wide execution options.
+        timestamps()                                               // Adds timestamps to console output.
+        disableConcurrentBuilds()                                  // Prevents two deployments from running simultaneously.
+        skipDefaultCheckout(true)                                  // Disables automatic checkout; we checkout explicitly.
+    }                                                              // Ends pipeline options.
 
-        // --------------------------------------------------
-        // 1. VALIDATE CONFIGURATION
-        // --------------------------------------------------
+    stages {                                                       // Starts the pipeline stages.
 
-        stage('Validate Configuration') {
-            steps {
-                script {
-                    def requiredVariables = [
-                        'DOCKERHUB_IMAGE_REPO',
-                        'AWX_URL',
-                        'AWX_JOB_TEMPLATE_ID',
-                        'K8S_NAMESPACE',
-                        'K8S_DEPLOYMENT_NAME',
-                        'K8S_CONTAINER_NAME',
-                        'AWX_TIMEOUT_MINUTES',
-                        'AWX_POLL_SECONDS'
-                    ]
+        // =========================================================
+        // STAGE 1: VALIDATE CONFIGURATION
+        // =========================================================
 
-                    def missingVariables = requiredVariables.findAll {
-                        !env."${it}"?.trim()
-                    }
+        stage('Validate Configuration') {                          // Checks required Jenkins configuration.
 
-                    if (missingVariables) {
-                        error(
-                            "Missing Jenkins Global Environment Variables: " +
-                            missingVariables.join(', ')
-                        )
-                    }
+            steps {                                                // Starts executable pipeline steps.
 
-                    if (!(env.AWX_JOB_TEMPLATE_ID ==~ '[0-9]+')) {
-                        error('AWX_JOB_TEMPLATE_ID must be numeric.')
-                    }
+                script {                                           // Allows Groovy logic inside Declarative Pipeline.
 
-                    if (!(env.AWX_TIMEOUT_MINUTES ==~ '[0-9]+') ||
-                        env.AWX_TIMEOUT_MINUTES.toInteger() <= 0) {
-                        error('AWX_TIMEOUT_MINUTES must be a positive integer.')
-                    }
+                    def requiredVariables = [                      // Lists required Jenkins environment variables.
+                        'DOCKERHUB_IMAGE_REPO',                    // Docker Hub image repository.
+                        'AWX_URL',                                 // AWX server URL.
+                        'AWX_JOB_TEMPLATE_ID',                     // AWX job template ID.
+                        'K8S_NAMESPACE',                           // Kubernetes namespace.
+                        'K8S_DEPLOYMENT_NAME',                     // Kubernetes Deployment name.
+                        'K8S_CONTAINER_NAME',                      // Container name inside Deployment.
+                        'AWX_TIMEOUT_MINUTES',                     // Maximum AWX execution time.
+                        'AWX_POLL_SECONDS'                         // Interval between AWX status checks.
+                    ]                                              // Ends required variable list.
 
-                    if (!(env.AWX_POLL_SECONDS ==~ '[0-9]+') ||
-                        env.AWX_POLL_SECONDS.toInteger() <= 0) {
-                        error('AWX_POLL_SECONDS must be a positive integer.')
-                    }
+                    def missingVariables = requiredVariables.findAll { // Finds variables without configured values.
+                        !env."${it}"?.trim()                       // Checks whether each environment variable is empty.
+                    }                                              // Ends missing variable check.
 
-                    if (!(env.DOCKERHUB_IMAGE_REPO ==~ '[A-Za-z0-9._/-]+')) {
-                        error('Invalid Docker Hub image repository.')
-                    }
+                    if (missingVariables) {                        // Checks whether any required values are missing.
+                        error("Missing Jenkins Global Environment Variables: ${missingVariables.join(', ')}") // Stops pipeline with details.
+                    }                                              // Ends missing variable validation.
 
-                    if (!(env.AWX_URL.startsWith('http://') ||
-                          env.AWX_URL.startsWith('https://'))) {
-                        error('AWX_URL must start with http:// or https://')
-                    }
+                    if (!(env.AWX_JOB_TEMPLATE_ID ==~ '[0-9]+')) { // Checks that AWX template ID contains digits only.
+                        error('AWX_JOB_TEMPLATE_ID must be numeric.') // Stops if template ID is invalid.
+                    }                                              // Ends template ID validation.
 
-                    env.AWX_BASE_URL = env.AWX_URL.replaceAll('/+$', '')
+                    if (!(env.AWX_TIMEOUT_MINUTES ==~ '[0-9]+') || // Checks that timeout contains digits only.
+                        env.AWX_TIMEOUT_MINUTES.toInteger() <= 0) { // Checks that timeout is greater than zero.
+                        error('AWX_TIMEOUT_MINUTES must be a positive integer.') // Stops if timeout is invalid.
+                    }                                              // Ends timeout validation.
 
-                    echo 'Configuration validation successful.'
-                }
-            }
-        }
+                    if (!(env.AWX_POLL_SECONDS ==~ '[0-9]+') ||    // Checks that polling interval contains digits only.
+                        env.AWX_POLL_SECONDS.toInteger() <= 0) {   // Checks that polling interval is greater than zero.
+                        error('AWX_POLL_SECONDS must be a positive integer.') // Stops if polling interval is invalid.
+                    }                                              // Ends polling interval validation.
 
-        // --------------------------------------------------
-        // 2. CHECKOUT RELEASE BRANCH
-        // --------------------------------------------------
+                    if (!(env.DOCKERHUB_IMAGE_REPO ==~ '[A-Za-z0-9._/-]+')) { // Validates Docker Hub repository characters.
+                        error('Invalid Docker Hub image repository.') // Stops if repository name is invalid.
+                    }                                              // Ends image repository validation.
 
-        stage('Checkout Release Branch') {
-            steps {
-                checkout scm
+                    if (!(env.AWX_URL.startsWith('http://') ||     // Checks whether AWX URL uses HTTP.
+                          env.AWX_URL.startsWith('https://'))) {   // Also accepts HTTPS.
+                        error('AWX_URL must start with http:// or https://') // Stops if URL format is invalid.
+                    }                                              // Ends AWX URL validation.
 
-                sh '''
-                    set -eu
+                    env.AWX_BASE_URL = env.AWX_URL.replaceAll('/+$', '') // Removes trailing slashes from AWX URL.
 
-                    echo "Checking out release branch source..."
+                    echo 'Configuration validation successful.'   // Reports successful validation.
 
-                    git status --short
-                    git log -1 --oneline
-                '''
+                }                                                  // Ends Groovy script block.
 
-                script {
-                    env.SOURCE_COMMIT = sh(
-                        script: 'git rev-parse HEAD',
-                        returnStdout: true
-                    ).trim()
+            }                                                      // Ends pipeline steps.
 
-                    env.IMAGE_TAG = sh(
-                        script: 'git rev-parse --short=12 HEAD',
-                        returnStdout: true
-                    ).trim()
+        }                                                          // Ends Validate Configuration stage.
 
-                    env.FULL_IMAGE =
-                        "${env.DOCKERHUB_IMAGE_REPO}:${env.IMAGE_TAG}"
+        // =========================================================
+        // STAGE 2: CHECKOUT RELEASE BRANCH
+        // =========================================================
 
-                    env.RELEASE_REQUEST_ID =
-                        "JENKINS-${env.BUILD_NUMBER}"
+        stage('Checkout Release Branch') {                         // Retrieves approved release source code.
 
-                    echo "Release branch: release"
-                    echo "Source commit: ${env.SOURCE_COMMIT}"
-                    echo "Release ID: ${env.RELEASE_REQUEST_ID}"
-                    echo "Docker image: ${env.FULL_IMAGE}"
-                }
-            }
-        }
+            steps {                                                // Starts executable steps.
 
-        // --------------------------------------------------
-        // 3. VALIDATE JENKINS AGENT
-        // --------------------------------------------------
+                checkout scm                                       // Checks out the branch configured in Jenkins SCM.
 
-        stage('Validate Jenkins Agent') {
-            steps {
-                sh '''
-                    set -eu
+                sh '''                                             // Executes Linux shell commands.
 
-                    command -v git
-                    command -v curl
+                    set -eu                                         # Stops on command errors and undefined variables.
 
-                    echo "Jenkins agent validation successful."
-                    echo "Docker is not required on Jenkins."
-                    echo "Python is not required on Jenkins."
-                '''
-            }
-        }
+                    echo "Checking out release branch source..."   # Displays checkout information.
 
-        // --------------------------------------------------
-        // 4. LAUNCH AWX DEPLOYMENT
-        // --------------------------------------------------
+                    git status --short                              # Displays working-tree changes.
 
-        stage('Launch AWX Deployment') {
-            steps {
-                withCredentials([
-                    string(
-                        credentialsId: 'awx-api-token',
-                        variable: 'AWX_TOKEN'
-                    )
-                ]) {
+                    git log -1 --oneline                            # Displays the latest checked-out commit.
 
-                    script {
-                        // Prepare AWX launch payload
+                '''                                                // Ends shell commands.
 
-                        def launchPayload = [
-                            extra_vars: [
-                                image_repo: env.DOCKERHUB_IMAGE_REPO,
-                                image_tag: env.IMAGE_TAG,
-                                source_commit: env.SOURCE_COMMIT,
-                                namespace: env.K8S_NAMESPACE,
-                                deployment_name: env.K8S_DEPLOYMENT_NAME,
-                                container_name: env.K8S_CONTAINER_NAME,
-                                release_ref: 'release',
-                                release_request_id: env.RELEASE_REQUEST_ID
-                            ]
-                        ]
+                script {                                           // Starts Groovy logic.
 
-                        writeFile(
-                            file: 'awx-launch-payload.json',
-                            text: groovy.json.JsonOutput.toJson(launchPayload)
-                        )
-                    }
+                    env.SOURCE_COMMIT = sh(                        // Stores the full Git commit SHA.
+                        script: 'git rev-parse HEAD',              // Reads the current checked-out commit.
+                        returnStdout: true                         // Returns command output to Groovy.
+                    ).trim()                                       // Removes whitespace from the SHA.
 
-                    // Launch AWX job
+                    env.IMAGE_TAG = sh(                            // Generates a Docker image tag.
+                        script: 'git rev-parse --short=12 HEAD',   // Uses the first 12 characters of the commit.
+                        returnStdout: true                         // Returns the short SHA.
+                    ).trim()                                       // Removes whitespace.
 
-                    sh '''
-                        set -eu
-                        set +x
+                    env.FULL_IMAGE = "${env.DOCKERHUB_IMAGE_REPO}:${env.IMAGE_TAG}" // Builds complete image name and tag.
 
-                        curl --fail --silent --show-error \
-                            --connect-timeout 15 \
-                            --max-time 60 \
-                            --request POST \
-                            "$AWX_BASE_URL/api/v2/job_templates/$AWX_JOB_TEMPLATE_ID/launch/" \
-                            --header "Authorization: Bearer $AWX_TOKEN" \
-                            --header "Content-Type: application/json" \
-                            --data-binary @awx-launch-payload.json \
-                            --output awx-launch-response.json
+                    env.RELEASE_REQUEST_ID = "JENKINS-${env.BUILD_NUMBER}" // Creates a unique release request ID.
 
-                        echo "AWX launch request submitted."
-                    '''
+                    echo "Release branch: release"                 // Displays the deployment branch.
 
-                    script {
+                    echo "Source commit: ${env.SOURCE_COMMIT}"     // Displays the complete source commit.
 
-                        // Parse AWX launch response using Groovy
+                    echo "Release ID: ${env.RELEASE_REQUEST_ID}"    // Displays the release request ID.
 
-                        def launchResponse =
-                            new groovy.json.JsonSlurperClassic()
-                                .parseText(readFile('awx-launch-response.json'))
+                    echo "Docker image: ${env.FULL_IMAGE}"         // Displays the expected Docker image.
 
-                        if (launchResponse.id == null) {
-                            error('AWX response did not contain a job ID.')
-                        }
+                }                                                  // Ends Groovy script block.
 
-                        env.AWX_JOB_ID = launchResponse.id.toString()
+            }                                                      // Ends pipeline steps.
 
-                        if (!(env.AWX_JOB_ID ==~ '[0-9]+')) {
-                            error('Invalid AWX job ID returned.')
-                        }
+        }                                                          // Ends Checkout Release Branch stage.
 
-                        echo "AWX Job started: ${env.AWX_JOB_ID}"
+        // =========================================================
+        // STAGE 3: VALIDATE JENKINS AGENT
+        // =========================================================
 
-                        // ------------------------------------------
+        stage('Validate Jenkins Agent') {                          // Checks required tools on Jenkins agent.
+
+            steps {                                                // Starts executable steps.
+
+                sh '''                                             // Executes shell commands.
+
+                    set -eu                                         # Stops on errors and undefined variables.
+
+                    command -v git                                  # Verifies Git is installed.
+
+                    command -v curl                                 # Verifies curl is installed.
+
+                    echo "Jenkins agent validation successful."    # Reports successful validation.
+
+                    echo "Docker is not required on Jenkins."      # Image building happens through AWX on VM1.
+
+                    echo "Python is not required on Jenkins."      # JSON extraction uses standard shell utilities.
+
+                '''                                                // Ends shell commands.
+
+            }                                                      // Ends pipeline steps.
+
+        }                                                          // Ends Validate Jenkins Agent stage.
+
+        // =========================================================
+        // STAGE 4: LAUNCH AWX DEPLOYMENT
+        // =========================================================
+
+        stage('Launch AWX Deployment') {                           // Starts the AWX deployment workflow.
+
+            steps {                                                // Starts executable steps.
+
+                withCredentials([                                 // Retrieves the AWX API token securely.
+
+                    string(                                        // Defines a Jenkins Secret Text credential.
+
+                        credentialsId: 'awx-api-token',            // Uses the existing Jenkins credential ID.
+
+                        variable: 'AWX_TOKEN'                      // Exposes the secret as an environment variable.
+
+                    )                                              // Ends credential definition.
+
+                ]) {                                               // Begins secure credential scope.
+
+                    script {                                       // Prepares the AWX request payload.
+
+                        def launchPayload = [                     // Creates the JSON payload for AWX.
+
+                            extra_vars: [                          // Passes variables to the Ansible playbook.
+
+                                image_repo: env.DOCKERHUB_IMAGE_REPO, // Docker Hub image repository.
+
+                                image_tag: env.IMAGE_TAG,           // Image tag based on Git commit.
+
+                                source_commit: env.SOURCE_COMMIT,   // Exact approved Git commit.
+
+                                namespace: env.K8S_NAMESPACE,       // Kubernetes namespace.
+
+                                deployment_name: env.K8S_DEPLOYMENT_NAME, // Kubernetes Deployment.
+
+                                container_name: env.K8S_CONTAINER_NAME, // Kubernetes container.
+
+                                release_ref: 'release',            // Identifies the release branch.
+
+                                release_request_id: env.RELEASE_REQUEST_ID // Identifies this deployment request.
+
+                            ]                                      // Ends AWX extra variables.
+
+                        ]                                          // Ends launch payload.
+
+                        writeFile(                                 // Writes the request payload to a workspace file.
+
+                            file: 'awx-launch-payload.json',       // JSON payload filename.
+
+                            text: groovy.json.JsonOutput.toJson(launchPayload) // Converts payload to JSON text.
+
+                        )                                          // Ends writeFile.
+
+                    }                                              // Ends payload preparation.
+
+                    sh '''                                         // Sends the AWX API launch request.
+
+                        set -eu                                     # Stops on shell errors and undefined variables.
+
+                        set +x                                      # Prevents shell tracing of sensitive values.
+
+                        curl --fail --silent --show-error \\        # Calls AWX and fails on HTTP errors.
+
+                            --connect-timeout 15 \\                # Limits connection establishment to 15 seconds.
+
+                            --max-time 60 \\                       # Limits the API request to 60 seconds.
+
+                            --request POST \\                      # Uses HTTP POST to launch the job.
+
+                            "$AWX_BASE_URL/api/v2/job_templates/$AWX_JOB_TEMPLATE_ID/launch/" \\ # AWX launch API endpoint.
+
+                            --header "Authorization: Bearer $AWX_TOKEN" \\ # Sends the AWX API token.
+
+                            --header "Content-Type: application/json" \\ # Identifies the request as JSON.
+
+                            --data-binary @awx-launch-payload.json \\ # Sends the generated JSON payload.
+
+                            --output awx-launch-response.json      # Saves AWX launch response.
+
+                        echo "AWX launch request submitted."      # Reports that the API request completed.
+
+                    '''                                            // Ends AWX launch shell command.
+
+                    script {                                       // Extracts the AWX job ID without a JSON parser.
+
+                        env.AWX_JOB_ID = sh(                       // Stores the returned AWX job ID.
+
+                            script: '''                            // Starts the extraction shell command.
+
+                                set -eu                             # Stops if shell commands fail.
+
+                                grep -oE '"id"[[:space:]]*:[[:space:]]*[0-9]+' awx-launch-response.json | head -n 1 | sed -E 's/.*:[[:space:]]*//' // Finds the first numeric AWX job ID.
+
+                            ''',                                   // Ends extraction shell command.
+
+                            returnStdout: true                     // Returns the extracted ID to Groovy.
+
+                        ).trim()                                   // Removes whitespace.
+
+                        if (!(env.AWX_JOB_ID ==~ '[0-9]+')) {      // Validates the extracted job ID.
+
+                            error('AWX response did not contain a valid job ID.') // Stops if no valid ID exists.
+
+                        }                                          // Ends job ID validation.
+
+                        echo "AWX Job started: ${env.AWX_JOB_ID}"  // Displays the AWX job ID.
+
+                        // =================================================
                         // WAIT FOR AWX JOB COMPLETION
-                        // ------------------------------------------
+                        // =================================================
 
-                        timeout(
-                            time: env.AWX_TIMEOUT_MINUTES.toInteger(),
-                            unit: 'MINUTES'
-                        ) {
+                        timeout(                                   // Limits how long Jenkins waits for AWX.
 
-                            waitUntil {
+                            time: env.AWX_TIMEOUT_MINUTES.toInteger(), // Uses configured timeout.
 
-                                // Polling logic runs inside script context
+                            unit: 'MINUTES'                        // Defines timeout units.
 
-                                script {
+                        ) {                                        // Starts timeout block.
 
-                                    sh '''
-                                        set -eu
-                                        set +x
+                            waitUntil {                            // Repeats until AWX reports completion.
 
-                                        curl --fail --silent --show-error \
-                                            --connect-timeout 15 \
-                                            --max-time 60 \
-                                            "$AWX_BASE_URL/api/v2/jobs/$AWX_JOB_ID/" \
-                                            --header "Authorization: Bearer $AWX_TOKEN" \
-                                            --header "Content-Type: application/json" \
-                                            --output awx-job-status.json
-                                    '''
+                                script {                           // Allows Groovy statements inside waitUntil.
 
-                                    // Parse AWX status using Groovy
+                                    sh '''                         // Requests the latest AWX job status.
 
-                                    def statusResponse =
-                                        new groovy.json.JsonSlurperClassic()
-                                            .parseText(readFile('awx-job-status.json'))
+                                        set -eu                     # Stops on shell errors.
 
-                                    if (statusResponse.status == null) {
-                                        error('AWX response did not contain a job status.')
-                                    }
+                                        set +x                      # Prevents shell tracing.
 
-                                    env.AWX_JOB_STATUS =
-                                        statusResponse.status.toString()
+                                        curl --fail --silent --show-error \\ # Calls the AWX job status API.
 
-                                    echo "AWX Job status: ${env.AWX_JOB_STATUS}"
+                                            --connect-timeout 15 \\ # Limits connection establishment to 15 seconds.
 
-                                    // Successful deployment
+                                            --max-time 60 \\        # Limits the API request to 60 seconds.
 
-                                    if (env.AWX_JOB_STATUS == 'successful') {
-                                        echo 'AWX deployment completed successfully.'
-                                        return true
-                                    }
+                                            "$AWX_BASE_URL/api/v2/jobs/$AWX_JOB_ID/" \\ # AWX job details endpoint.
 
-                                    // Failed deployment
+                                            --header "Authorization: Bearer $AWX_TOKEN" \\ # Sends the API token.
 
-                                    if (env.AWX_JOB_STATUS in [
-                                        'failed',
-                                        'error',
-                                        'canceled'
-                                    ]) {
-                                        error(
-                                            "AWX deployment failed. " +
-                                            "Job ID: ${env.AWX_JOB_ID}, " +
-                                            "Status: ${env.AWX_JOB_STATUS}"
-                                        )
-                                    }
+                                            --header "Content-Type: application/json" \\ # Specifies JSON response format.
 
-                                    // Continue polling
+                                            --output awx-job-status.json # Saves the status response.
 
-                                    sleep(
-                                        time: env.AWX_POLL_SECONDS.toInteger(),
-                                        unit: 'SECONDS'
-                                    )
+                                    '''                            // Ends status request.
 
-                                    return false
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+                                    env.AWX_JOB_STATUS = sh(       // Extracts the AWX job status.
 
-        // --------------------------------------------------
-        // 5. RELEASE DEPLOYMENT SUMMARY
-        // --------------------------------------------------
+                                        script: '''                // Starts status extraction command.
 
-        stage('Release Deployment Summary') {
-            steps {
-                echo """
-                ==========================================
-                   RELEASE DEPLOYMENT SUCCESSFUL
-                ==========================================
+                                            set -eu                 # Stops on shell errors.
 
-                Branch          : release
-                Source Commit   : ${env.SOURCE_COMMIT}
-                Release ID      : ${env.RELEASE_REQUEST_ID}
-                Docker Image    : ${env.FULL_IMAGE}
-                AWX Job ID      : ${env.AWX_JOB_ID}
-                AWX Status      : ${env.AWX_JOB_STATUS}
-                Namespace       : ${env.K8S_NAMESPACE}
-                Deployment      : ${env.K8S_DEPLOYMENT_NAME}
+                                            grep -oE '"status"[[:space:]]*:[[:space:]]*"[^"]+"' awx-job-status.json | head -n 1 | sed -E 's/.*:[[:space:]]*"([^"]+)".*/\\1/' // Extracts status text.
 
-                ==========================================
-                """
-            }
-        }
-    }
+                                        ''',                       // Ends status extraction command.
 
-    // --------------------------------------------------
-    // POST BUILD ACTIONS
-    // --------------------------------------------------
+                                        returnStdout: true         // Returns status to Groovy.
 
-    post {
+                                    ).trim()                       // Removes whitespace.
 
-        success {
-            echo 'Release successfully built, pushed and deployed through AWX.'
-        }
+                                    if (!env.AWX_JOB_STATUS) {     // Checks whether status extraction returned a value.
 
-        failure {
-            echo 'Pipeline failed. Check Jenkins Console Output and AWX job details.'
-        }
+                                        error('AWX response did not contain a job status.') // Stops if status is missing.
 
-        always {
-            cleanWs()
-        }
-    }
-}
+                                    }                              // Ends status validation.
+
+                                    echo "AWX Job status: ${env.AWX_JOB_STATUS}" // Displays current AWX status.
+
+                                    if (env.AWX_JOB_STATUS == 'successful') { // Checks whether AWX completed successfully.
+
+                                        echo 'AWX deployment completed successfully.' // Reports successful deployment.
+
+                                        return true                // Stops waitUntil polling.
+
+                                    }                              // Ends success condition.
+
+                                    if (env.AWX_JOB_STATUS in [    // Checks for terminal failure states.
+
+                                        'failed',                  // AWX job failed.
+
+                                        'error',                   // AWX job encountered an error.
+
+                                        'canceled'                 // AWX job was canceled.
+
+                                    ]) {                           // Ends failure status list.
+
+                                        error(                     // Fails the Jenkins pipeline.
+
+                                            "AWX deployment failed. Job ID: ${env.AWX_JOB_ID}, Status: ${env.AWX_JOB_STATUS}" // Reports failure details.
+
+                                        )                          // Ends error.
+
+                                    }                              // Ends failure condition.
+
+                                    sleep(                         // Waits before checking AWX again.
+
+                                        time: env.AWX_POLL_SECONDS.toInteger(), // Uses configured polling interval.
+
+                                        unit: 'SECONDS'            // Defines sleep units.
+
+                                    )                              // Ends sleep.
+
+                                    return false                   // Continues waitUntil polling.
+
+                                }                                  // Ends polling script block.
+
+                            }                                      // Ends waitUntil.
+
+                        }                                          // Ends timeout.
+
+                    }                                              // Ends AWX response and polling logic.
+
+                }                                                  // Ends secure credential scope.
+
+            }                                                      // Ends pipeline steps.
+
+        }                                                          // Ends Launch AWX Deployment stage.
+
+        // =========================================================
+        // STAGE 5: RELEASE DEPLOYMENT SUMMARY
+        // =========================================================
+
+        stage('Release Deployment Summary') {                      // Displays final deployment information.
+
+            steps {                                                // Starts summary steps.
+
+                echo """                                           // Prints a multiline deployment summary.
+
+                ==========================================          // Summary separator.
+
+                   RELEASE DEPLOYMENT SUCCESSFUL                    // Deployment success heading.
+
+                ==========================================          // Summary separator.
+
+                Branch          : release                           // Deployed Git branch.
+
+                Source Commit   : ${env.SOURCE_COMMIT}              // Deployed Git commit.
+
+                Release ID      : ${env.RELEASE_REQUEST_ID}         // Jenkins release identifier.
+
+                Docker Image    : ${env.FULL_IMAGE}                 // Published Docker image.
+
+                AWX Job ID      : ${env.AWX_JOB_ID}                 // AWX job identifier.
+
+                AWX Status      : ${env.AWX_JOB_STATUS}             // Final AWX job status.
+
+                Namespace       : ${env.K8S_NAMESPACE}              // Kubernetes namespace.
+
+                Deployment      : ${env.K8S_DEPLOYMENT_NAME}        // Kubernetes Deployment name.
+
+                ==========================================          // Summary separator.
+
+                """                                                // Ends multiline summary.
+
+            }                                                      // Ends summary steps.
+
+        }                                                          // Ends Release Deployment Summary stage.
+
+    }                                                              // Ends pipeline stages.
+
+    // =============================================================
+    // POST-BUILD ACTIONS
+    // =============================================================
+
+    post {                                                         // Defines actions after pipeline completion.
+
+        success {                                                  // Executes when all stages succeed.
+
+            echo 'Release successfully built, pushed and deployed through AWX.' // Reports successful release.
+
+        }                                                          // Ends success action.
+
+        failure {                                                  // Executes when any stage fails.
+
+            echo 'Pipeline failed. Check Jenkins Console Output and AWX job details.' // Reports failure.
+
+        }                                                          // Ends failure action.
+
+        always {                                                   // Executes regardless of success or failure.
+
+            cleanWs()                                              // Cleans Jenkins workspace after execution.
+
+        }                                                          // Ends always action.
+
+    }                                                              // Ends post-build actions.
+
+}                                                                  // Ends Jenkins pipeline.
