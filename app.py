@@ -1238,7 +1238,7 @@ footer {
                 <br>
                 <div class="info-item">
                     <label>Created by</label>
-                    <div>SureshBabu</div>
+                    <div>NareshBabu</div>
                 </div>
             </div>
         </div>
