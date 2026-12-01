@@ -1,0 +1,16 @@
+screenshots/
+├── 01-architecture.png
+├── 02-github-branches.png
+├── 03-pull-request-review.png
+├── 04-jenkins-job-config.png
+├── 05-jenkins-success.png
+├── 06-awx-inventory.png
+├── 07-awx-project.png
+├── 08-awx-job-template.png
+├── 09-awx-success.png
+├── 10-buildkit-image.png
+├── 11-dockerhub-image.png
+├── 12-kubernetes-pods.png
+├── 13-kubernetes-deployment.png
+├── 14-kubernetes-service.png
+└── 15-flask-application.png
