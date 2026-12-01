@@ -1083,5 +1083,5 @@ healthy application replicas.
 
 ------------------------------------------------------------------------
 
-**Author:** SureshBabu\
+**Author:** NareshBabu\
 **Project:** Flask Kubernetes CI/CD Platform
