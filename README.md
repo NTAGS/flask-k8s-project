@@ -8,6 +8,8 @@ and Kubernetes**.
 > #81 completed successfully, and Kubernetes independently showed three
 > application pods in `Running` state with all three Deployment replicas
 > available.
+> ![Uploading image.png…]()
+
 
 ## Table of contents
 
