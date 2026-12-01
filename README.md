@@ -790,12 +790,23 @@ Capture `main`, `release`, and a merged pull request.
 Capture the Pipeline from SCM settings, repository URL, `*/release`
 branch, `Jenkinsfile` path, and Poll SCM schedule.
 
-![Jenkins configuration](screenshots/04-jenkins-job-config.png)
+<img width="2576" height="1192" alt="image" src="https://github.com/user-attachments/assets/a2430c05-907f-4f1c-9d03-38f7bb951597" />
+
+<img width="2544" height="1046" alt="image" src="https://github.com/user-attachments/assets/680b1008-11af-4547-b33e-a55070c5d4eb" />
+<img width="2580" height="1188" alt="image" src="https://github.com/user-attachments/assets/00bc33b3-c04e-4184-af4e-1bdf51a84dbe" />
+<img width="2570" height="1180" alt="image" src="https://github.com/user-attachments/assets/4ada6b6b-9b1d-40a5-981f-6195d51f00aa" />
+
+
+(screenshots/04-jenkins-job-config.png)
 
 ### 4. Jenkins successful build
 
 Capture console output showing the checked-out commit, AWX launch, AWX
 job status, and `Finished: SUCCESS`.
+<img width="2624" height="1198" alt="image" src="https://github.com/user-attachments/assets/2a81e009-4ec0-4223-9443-aef9d896663e" />
+
+<img width="2608" height="1056" alt="image" src="https://github.com/user-attachments/assets/5c835dc1-f335-4359-b9a2-ed09db7078f3" />
+
 
 ![Jenkins successful build](screenshots/05-jenkins-success.png)
 
@@ -862,23 +873,32 @@ expose registry credentials.
 
 Capture the output of `kubectl get pods -n flask-cicd -o wide`.
 
+<img width="1786" height="494" alt="image" src="https://github.com/user-attachments/assets/401e620f-0a15-48a5-8ea8-51bf4fdfe99c" />
+
+
 ![Kubernetes pods](screenshots/12-kubernetes-pods.png)
 
 ### 11. Kubernetes Deployment
 
 Capture `kubectl get deployment flask-deployment -n flask-cicd`.
 
+UP-TO-DATE
+
 ![Kubernetes Deployment](screenshots/13-kubernetes-deployment.png)
 
 ### 12. Kubernetes Service
 
 Capture `kubectl get service -n flask-cicd`.
+<img width="924" height="116" alt="image" src="https://github.com/user-attachments/assets/93f64356-dd75-4213-b2e9-0d50592275dd" />
 
 ![Kubernetes Service](screenshots/14-kubernetes-service.png)
 
 ### 13. Flask application
 
 Capture the application running in a browser.
+
+<img width="2598" height="1200" alt="image" src="https://github.com/user-attachments/assets/312e200b-e781-4e37-920c-1184c806c1c5" />
+<img width="2572" height="792" alt="image" src="https://github.com/user-attachments/assets/c43a8d54-34aa-4f84-b918-6a490e5ade45" />
 
 ![Flask application](screenshots/15-flask-application.png)
 
