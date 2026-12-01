@@ -165,51 +165,51 @@ pipeline {
                         }
 
                         echo "AWX Job started: ${env.AWX_JOB_ID}"
-                    }
 
-                    timeout(
-                        time: env.AWX_TIMEOUT_MINUTES.toInteger(),
-                        unit: 'MINUTES'
-                    ) {
-                        waitUntil {
-                            sh '''
-                                set -eu
-                                set +x
+                        timeout(
+                            time: env.AWX_TIMEOUT_MINUTES.toInteger(),
+                            unit: 'MINUTES'
+                        ) {
+                            waitUntil {
+                                sh '''
+                                    set -eu
+                                    set +x
 
-                                curl --fail --silent --show-error \
-                                    "$AWX_BASE_URL/api/v2/jobs/$AWX_JOB_ID/" \
-                                    --header "Authorization: Bearer $AWX_TOKEN" \
-                                    --header "Content-Type: application/json" \
-                                    --output awx-job-status.json
-                            '''
+                                    curl --fail --silent --show-error \
+                                        "$AWX_BASE_URL/api/v2/jobs/$AWX_JOB_ID/" \
+                                        --header "Authorization: Bearer $AWX_TOKEN" \
+                                        --header "Content-Type: application/json" \
+                                        --output awx-job-status.json
+                                '''
 
-                            env.AWX_JOB_STATUS = sh(
-                                script: '''
-                                    python3 -c "import json; print(json.load(open('awx-job-status.json'))['status'])"
-                                ''',
-                                returnStdout: true
-                            ).trim()
+                                env.AWX_JOB_STATUS = sh(
+                                    script: '''
+                                        python3 -c "import json; print(json.load(open('awx-job-status.json'))['status'])"
+                                    ''',
+                                    returnStdout: true
+                                ).trim()
 
-                            echo "AWX Job status: ${env.AWX_JOB_STATUS}"
+                                echo "AWX Job status: ${env.AWX_JOB_STATUS}"
 
-                            if (env.AWX_JOB_STATUS == 'successful') {
-                                return true
+                                if (env.AWX_JOB_STATUS == 'successful') {
+                                    return true
+                                }
+
+                                if (env.AWX_JOB_STATUS in [
+                                    'failed',
+                                    'error',
+                                    'canceled'
+                                ]) {
+                                    error("AWX deployment failed: ${env.AWX_JOB_STATUS}")
+                                }
+
+                                sleep(
+                                    time: env.AWX_POLL_SECONDS.toInteger(),
+                                    unit: 'SECONDS'
+                                )
+
+                                return false
                             }
-
-                            if (env.AWX_JOB_STATUS in [
-                                'failed',
-                                'error',
-                                'canceled'
-                            ]) {
-                                error("AWX deployment failed: ${env.AWX_JOB_STATUS}")
-                            }
-
-                            sleep(
-                                time: env.AWX_POLL_SECONDS.toInteger(),
-                                unit: 'SECONDS'
-                            )
-
-                            return false
                         }
                     }
                 }
